@@ -1,0 +1,17 @@
+# Generated with flatpak-pip-generator bcrypt --yaml --runtime=org.gnome.Sdk//51 --prefer-wheels=bcrypt
+name: python3-bcrypt
+buildsystem: simple
+build-commands:
+  - pip3 install --verbose --exists-action=i --no-index --find-links="file://${PWD}"
+    --prefix=${FLATPAK_DEST} "bcrypt" --no-build-isolation
+sources:
+  - type: file
+    url: https://files.pythonhosted.org/packages/41/97/49dbf467831c9a82c3ec7d49858922fb923e33b95300b8e1735919cc08cd/bcrypt-5.1.0-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+    sha256: ca3a9bbafb9481e6366c4e02f4614dfc9e2fc8fd05182c8f1c18fa0b7b54794a
+    only-arches:
+      - x86_64
+  - type: file
+    url: https://files.pythonhosted.org/packages/40/d4/f64915c6933f8501e990e443153e834d39018882febbd071c8b30e65642b/bcrypt-5.1.0-cp39-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl
+    sha256: 43958e9c22d2a89d100aa9c9554e78976cea1e80fe6f08a6d14553523242e6d0
+    only-arches:
+      - aarch64
