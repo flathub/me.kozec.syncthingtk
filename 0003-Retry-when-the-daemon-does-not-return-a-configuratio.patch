@@ -1,0 +1,40 @@
+From d0d7dffa5232801fbe0dbe3bb49de1a80c824e72 Mon Sep 17 00:00:00 2001
+From: Tobias Mueller <muelli@cryptobitch.de>
+Date: Sun, 13 Dec 2026 17:15:40 +0100
+Subject: [PATCH 3/3] Retry when the daemon does not return a configuration
+
+While Syncthing 2.x migrates its database it answers every REST request
+with HTTP 200 and a text/plain progress page. The non-JSON body ends up
+as {"data": ...}, so reading config["folders"], config["options"] etc.
+raised KeyError and the UI never recovered. Treat such a response as
+'daemon not ready yet' and poll again.
+---
+ syncthing_gtk/daemon.py | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/syncthing_gtk/daemon.py b/syncthing_gtk/daemon.py
+index af61736..f76d542 100644
+--- a/syncthing_gtk/daemon.py
++++ b/syncthing_gtk/daemon.py
+@@ -711,6 +711,18 @@ def _syncthing_cb_config(self, config):
+         Called when configuration is loaded from syncthing daemon.
+         After configuration is successfully parsed, app starts querying for events
+         """
++        if not self._connected and not all(k in config for k in ("folders", "devices", "options")):
++            # This is not a configuration. For example, while Syncthing is
++            # migrating its database, it answers every REST request with HTTP 200
++            # and a plain-text progress page, which ends up here as {"data": ...}.
++            # The daemon is not usable yet, so just ask again a bit later.
++            log.warning(
++                "Daemon returned something that is not a configuration, retrying (%.200r)",
++                config.get("data", sorted(k for k in config if isinstance(k, str))),
++            )
++            r = RESTRequest(self, "system/config", self._syncthing_cb_config, self._syncthing_cb_config_error)
++            self.timer("config", self._refresh_interval * 5, r.start)
++            return
+         if not self._connected:
+             self._connected = True
+             self.emit("connected")
+-- 
+2.53.0
+

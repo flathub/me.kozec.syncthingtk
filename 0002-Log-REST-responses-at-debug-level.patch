@@ -1,0 +1,27 @@
+From 5b00816ae8a4f80fc5571cca790f7adcb68c78bb Mon Sep 17 00:00:00 2001
+From: Tobias Mueller <muelli@cryptobitch.de>
+Date: Sun, 13 Dec 2026 17:14:12 +0100
+Subject: [PATCH 2/3] Log REST responses at debug level
+
+Makes it possible to see what the daemon actually sent (status line,
+size and the start of the body) when a response is not what the code
+expects, by running with --debug.
+---
+ syncthing_gtk/http.py | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/syncthing_gtk/http.py b/syncthing_gtk/http.py
+index 97f7c62..ef4da60 100644
+--- a/syncthing_gtk/http.py
++++ b/syncthing_gtk/http.py
+@@ -155,6 +155,7 @@ def _response(self, stream, results):
+         if headers is None:
+             return
+         # Parse response and call callback
++        log.debug("GET /rest/%s -> %s, %d bytes: %.1000r", self._command, headers[0], len(response), response)
+         try:
+             rdata = json.loads(response)
+         except IndexError:  # No data
+-- 
+2.53.0
+
