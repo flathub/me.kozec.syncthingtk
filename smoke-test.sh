@@ -91,6 +91,9 @@ cat >"$CFG/syncthing-gtk/config.json" <<EOF
 }
 EOF
 
+# Stand-in for the desktop's tray: records what the app announces.
+python3 "$(dirname "$0")/tray-probe.py" "$WORK/tray.json" "$((SECONDS_TO_RUN + 5))" >"$WORK/tray-probe.log" 2>&1 &
+
 echo "== Starting Syncthing-GTK for ${SECONDS_TO_RUN}s"
 # --home makes syncthing-gtk (and the daemon it spawns) use our config dir.
 "${RUN[@]}" "$APP_ID" --home "$CFG/syncthing" >"$LOG" 2>&1 &
@@ -101,6 +104,17 @@ sleep "$SECONDS_TO_RUN"
 kill -0 "$APP_PID" 2>/dev/null || fail "application exited early"
 
 echo "== Checking results"
+# The tray is drawn by the desktop, outside the sandbox: the icon the app
+# announces must be one that Flatpak exported to the host.
+[ -f "$WORK/tray.json" ] || { cat "$WORK/tray-probe.log" >&2; fail "the app did not register a tray icon"; }
+python3 - "$WORK/tray.json" "$FLATPAK_USER_DIR/exports/share/icons" /var/lib/flatpak/exports/share/icons <<'PY' \
+    || fail "tray icon is not exported to the host"
+import glob, json, sys
+name = json.load(open(sys.argv[1]))["properties"]["IconName"]
+hits = [f for d in sys.argv[2:] for f in glob.glob("%s/hicolor/*/*/%s.*" % (d, name))]
+print("Tray icon %r -> %s" % (name, hits[0] if hits else "NOT EXPORTED"))
+sys.exit(0 if hits else 1)
+PY
 # A "Connection refused" traceback is expected while the daemon is still
 # starting (the app retries); any other traceback is a failure.
 python3 - "$LOG" <<'PY' || fail "Python traceback in application output"

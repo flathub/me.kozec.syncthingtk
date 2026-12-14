@@ -94,5 +94,8 @@ modules:
         path: 0002-Log-REST-responses-at-debug-level.patch
       - type: patch
         path: 0003-Retry-when-the-daemon-does-not-return-a-configuratio.patch
+      # Flatpak-specific: not suitable for upstream as is
+      - type: patch
+        path: 0004-Use-icon-names-that-Flatpak-exports-for-the-tray-ico.patch
 
 
