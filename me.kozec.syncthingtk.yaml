@@ -87,5 +87,12 @@ modules:
         x-checker-data:
           type: git
           tag-pattern: ^v([\d.]+)$
+      # Remove once merged upstream
+      - type: patch
+        path: 0001-Don-t-fail-when-own-device-is-missing-from-system-co.patch
+      - type: patch
+        path: 0002-Log-REST-responses-at-debug-level.patch
+      - type: patch
+        path: 0003-Retry-when-the-daemon-does-not-return-a-configuratio.patch
 
 

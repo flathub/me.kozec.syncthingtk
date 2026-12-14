@@ -1,0 +1,29 @@
+From 53b5522985677aacf16cbe6aeb7c3aeb2477eb39 Mon Sep 17 00:00:00 2001
+From: Tobias Mueller <muelli@cryptobitch.de>
+Date: Sun, 13 Dec 2026 16:32:58 +0100
+Subject: [PATCH 1/3] Don't fail when own device is missing from
+ system/connections
+
+Newer Syncthing versions do not include the local device in the
+'connections' map, so cons[self._my_id] raised KeyError on every poll.
+---
+ syncthing_gtk/daemon.py | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/syncthing_gtk/daemon.py b/syncthing_gtk/daemon.py
+index b2edcdf..af61736 100644
+--- a/syncthing_gtk/daemon.py
++++ b/syncthing_gtk/daemon.py
+@@ -514,7 +514,8 @@ def _syncthing_cb_connections(self, data, prev_time):
+         cons = data["connections"]
+         # Use my own device for totals, if it is already known
+         # It it is not known, just skip totals for now
+-        if self._my_id is not None:
++        # (Newer Syncthing versions don't list the local device in 'connections')
++        if self._my_id is not None and self._my_id in cons:
+             cons[self._my_id].update(data["total"])
+ 
+         for id in cons:
+-- 
+2.53.0
+
