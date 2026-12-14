@@ -49,19 +49,21 @@ trap cleanup EXIT
 
 fail() { echo "SMOKE TEST FAILED: $*" >&2; [ -f "$LOG" ] && sed 's/^/  | /' "$LOG" >&2; exit 1; }
 
-mkdir -p "$WORK/config" "$WORK/data" "$WORK/state"
-# Isolate everything from the real user profile and from other daemons.
-RUN=(flatpak run ${FLATPAK_ARGS:-} --no-documents-portal
-    --filesystem="$WORK"
-    --env=XDG_CONFIG_HOME="$WORK/config"
-    --env=XDG_DATA_HOME="$WORK/data"
-    --env=XDG_STATE_HOME="$WORK/state")
+# Isolate the app's data from the real user profile with a private $HOME:
+# Flatpak keeps app data in $HOME/.var/app/<id>. (Older Flatpak versions ignore
+# --env=XDG_CONFIG_HOME, so don't rely on that.) The user installation must be
+# located before $HOME changes.
+export FLATPAK_USER_DIR=${FLATPAK_USER_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/flatpak}
+export HOME="$WORK/home"
+CFG="$HOME/.var/app/$APP_ID/config"
+mkdir -p "$CFG"
+RUN=(flatpak run ${FLATPAK_ARGS:-} --no-documents-portal)
 [ -n "${BRANCH:-}" ] && RUN+=(--branch="$BRANCH")
 
 echo "== Generating Syncthing configuration ($MODE)"
-"${RUN[@]}" --command=syncthing "$APP_ID" generate --home "$WORK/config/syncthing" \
+"${RUN[@]}" --command=syncthing "$APP_ID" generate --home "$CFG/syncthing" \
     >"$WORK/generate.log" 2>&1 || { cat "$WORK/generate.log"; fail "syncthing generate"; }
-CONFXML="$WORK/config/syncthing/config.xml"
+CONFXML="$CFG/syncthing/config.xml"
 [ -f "$CONFXML" ] || fail "config.xml was not generated at $CONFXML"
 
 python3 - "$CONFXML" "$MODE" "$GUI_PORT" <<'EOF' || fail "could not edit config.xml"
@@ -78,8 +80,8 @@ for opt in ("globalAnnounceEnabled", "relaysEnabled", "natEnabled", "localAnnoun
 open(path, "w").write(s)
 EOF
 
-mkdir -p "$WORK/config/syncthing-gtk"
-cat >"$WORK/config/syncthing-gtk/config.json" <<EOF
+mkdir -p "$CFG/syncthing-gtk"
+cat >"$CFG/syncthing-gtk/config.json" <<EOF
 {
     "autostart_daemon": 1,
     "autokill_daemon": 1,
@@ -91,7 +93,7 @@ EOF
 
 echo "== Starting Syncthing-GTK for ${SECONDS_TO_RUN}s"
 # --home makes syncthing-gtk (and the daemon it spawns) use our config dir.
-"${RUN[@]}" "$APP_ID" --home "$WORK/config/syncthing" >"$LOG" 2>&1 &
+"${RUN[@]}" "$APP_ID" --home "$CFG/syncthing" >"$LOG" 2>&1 &
 APP_PID=$!
 
 sleep "$SECONDS_TO_RUN"
