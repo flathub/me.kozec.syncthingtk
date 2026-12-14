@@ -1,0 +1,40 @@
+From 3b55456a982c8fb570d0308130f287211465e3f8 Mon Sep 17 00:00:00 2001
+From: Tobias Mueller <muelli@cryptobitch.de>
+Date: Mon, 14 Dec 2026 06:26:49 +0100
+Subject: [PATCH 4/4] Use icon names that Flatpak exports for the tray icon
+
+The tray icon is drawn by the desktop shell outside of the Flatpak
+sandbox, which can only find icons that Flatpak exported, and Flatpak
+only exports icons whose name starts with the application ID. When
+running in Flatpak and an icon with such a name is available, announce
+that one instead of si-syncthing-*.
+---
+ syncthing_gtk/statusicon.py | 12 +++++++++++-
+ 1 file changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/syncthing_gtk/statusicon.py b/syncthing_gtk/statusicon.py
+index 89b2438..4b7ee55 100644
+--- a/syncthing_gtk/statusicon.py
++++ b/syncthing_gtk/statusicon.py
+@@ -142,7 +142,17 @@ def _get_icon(self, icon=None):
+         """
+         if icon:
+             self.__icon = icon
+-        return self.__icon
++        name = self.__icon
++        app_id = os.environ.get("FLATPAK_ID")
++        if app_id and name.startswith("si-syncthing"):
++            # The desktop's tray lives outside of the sandbox and can only use
++            # icons that Flatpak exported, and Flatpak only exports icons
++            # whose name starts with the application ID. The Flatpak build
++            # installs copies of the icons under such names, so use them.
++            prefixed = app_id + name[len("si-syncthing") :]
++            if Gtk.IconTheme.get_default().has_icon(prefixed):
++                return prefixed
++        return name
+ 
+     def _get_text(self, text=None):
+         """
+-- 
+2.53.0
+
